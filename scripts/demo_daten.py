@@ -1,9 +1,12 @@
 """Fuellt eine eigene DEMO-Datenbank mit Rechnungen in allen Zustaenden - fuer Vorfuehrung und Bildschirmfotos.
 
-Start: Doppelklick auf demo.bat (setzt DATABASE_URL=sqlite:///./demo.db und OUTPUT_DIR=output/demo).
+Start (PowerShell), mit eigener Demo-Datenbank:
+    $env:DATABASE_URL="sqlite:///./demo.db"; $env:OUTPUT_DIR="output/demo"
+    python -m scripts.demo_daten
+    uvicorn app.main:app --port 8001          # danach: http://127.0.0.1:8001/ui
 
 Sicherheit: Das Skript bricht ab, wenn die Datenbank-Adresse nicht "demo" enthaelt.
-Deine echte rechnungen.db wird also nie angefasst.
+Die normale rechnungen.db wird also nie angefasst.
 
 Ergebnis (7 Belege):
   Beispiel AG               -> versendet und bezahlt                 (Bezahlt)
@@ -35,7 +38,7 @@ logging.getLogger("mail.log").setLevel(logging.WARNING)     # Briefkasten nicht 
 
 
 def port_offen(host: str, port: int, warten: float = 5) -> bool:
-    """Lauscht dort schon jemand? (z.B. der Test-Briefkasten, den demo.bat gerade im eigenen Fenster startet).
+    """Lauscht dort schon jemand? (z.B. der Test-Briefkasten in einem eigenen Fenster).
     Wartet bis zu `warten` Sekunden, weil das Fenster einen Moment zum Starten braucht."""
     ende = time.monotonic() + warten
     while True:
@@ -63,8 +66,8 @@ def zeige(inv: dict, text: str) -> None:
 def main() -> None:
     s = get_settings()
     if "demo" not in s.database_url:
-        sys.exit(f"Abbruch: DATABASE_URL ist '{s.database_url}'. Bitte ueber demo.bat starten - "
-                 "die echte Datenbank wird nicht veraendert.")
+        sys.exit(f"Abbruch: DATABASE_URL ist '{s.database_url}'. Das Demo-Skript braucht eine eigene "
+                 "Demo-Datenbank, z.B. sqlite:///./demo.db - die echte Datenbank wird nicht veraendert.")
 
     briefkasten = None
     if not port_offen(s.smtp_host, s.smtp_port):           # kein Briefkasten da -> kurz einen eigenen starten

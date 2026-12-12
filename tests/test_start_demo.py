@@ -25,7 +25,7 @@ def test_demo_script_refuses_real_database(monkeypatch):
     from scripts import demo_daten
 
     monkeypatch.setattr(get_settings(), "database_url", "sqlite:///./rechnungen.db")
-    with pytest.raises(SystemExit, match="demo.bat"):
+    with pytest.raises(SystemExit, match="Demo-Datenbank"):
         demo_daten.main()
 
 

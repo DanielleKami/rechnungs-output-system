@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Rechnungen{% endblock %} – {{ company.company_name }}</title>
+  <style>
+    /* Farben: Seiten- und Kartenflaeche, Text in Textfarben. Statusfarben nur fuer Status (immer mit Symbol + Text). */
+    :root {
+      --page: #f9f9f9; --card: #ffffff; --ink: #191919; --ink-2: #666666;
+      --line: #e7e7e7; --ring: rgba(11,11,11,0.10); --accent: #1f3a5f;
+      --good: #0aac23; --serious: #f18a59; --critical: #dc3c3d; --neutral: #9c9c9c;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root { --page: #0b0b0b; --card: #191919; --ink: #efefef; --ink-2: #9c9c9c;
+              --line: #303030; --ring: rgba(255,255,255,0.10); --accent: #8fb3e0; --neutral: #666666; }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+           background: var(--page); color: var(--ink); }
+    header { display: flex; align-items: center; gap: 16px; padding: 14px 28px;
+             background: var(--card); border-bottom: 1px solid var(--line); }
+    header img { height: 32px; }
+    header a { color: var(--ink-2); text-decoration: none; }
+    header .spacer { flex: 1; }
+    main { max-width: 1240px; margin: 0 auto; padding: 24px 28px 48px; }
+    h1 { font-size: 22px; margin: 0 0 16px; }
+    h2 { font-size: 16px; margin: 28px 0 10px; }
+    .card { background: var(--card); border: 1px solid var(--ring); border-radius: 10px; }
+    .muted { color: var(--ink-2); }
+
+    /* Kennzahl-Kacheln */
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+    .kpi { padding: 14px 16px; }
+    .kpi .label { color: var(--ink-2); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+    .kpi .value { font-size: 26px; font-weight: 650; margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .kpi .sub { color: var(--ink-2); font-size: 12px; margin-top: 2px; }
+
+    /* Tabelle */
+    table { width: 100%; border-collapse: collapse; }
+    th { text-align: left; font-size: 12px; color: var(--ink-2); font-weight: 600; padding: 10px 12px;
+         border-bottom: 1px solid var(--line); white-space: nowrap; }
+    td { padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+    .nowrap { white-space: nowrap; }
+    .actions.nowrap { flex-wrap: nowrap; }        /* Vorschau | PDF | XML immer in einer Zeile */
+    .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    td a { color: var(--accent); }
+
+    /* Status-Marke: Symbol + Text, Farbe nur als Punkt/Rand */
+    .badge { display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px 2px 7px; border-radius: 999px;
+             border: 1px solid var(--line); white-space: nowrap; font-size: 13px; }
+    .badge .dot { width: 18px; height: 18px; border-radius: 50%; display: inline-grid; place-items: center;
+                  font-size: 11px; color: #fff; background: var(--neutral); }
+    .badge.good .dot { background: var(--good); }
+    .badge.critical .dot { background: var(--critical); }
+    .badge.serious .dot { background: var(--serious); }
+    .badge.muted { color: var(--ink-2); }
+
+    /* Knoepfe */
+    .actions { display: flex; flex-wrap: wrap; gap: 6px; }
+    button, .btn { font: inherit; font-size: 13px; padding: 4px 10px; border-radius: 6px; cursor: pointer;
+                   border: 1px solid var(--line); background: var(--card); color: var(--ink); text-decoration: none; }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    button:hover, .btn:hover { filter: brightness(0.96); }
+    button:disabled { opacity: .5; cursor: wait; }
+    button, .btn { white-space: nowrap; }                /* Knopftext nie umbrechen */
+    @media (prefers-color-scheme: dark) {
+      button.primary { color: #0b0b0b; }                 /* dunkle Schrift auf hellblauem Knopf: besser lesbar */
+      header img { background: #f9f9f9; border-radius: 6px; padding: 2px 6px; }   /* Logo ist fuer hellen Grund */
+    }
+    #msg { display: none; margin: 0 0 16px; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--line);
+           background: var(--card); }
+    #msg.error { display: block; border-color: var(--critical); }
+    #msg.ok { display: block; border-color: var(--good); }
+  </style>
+</head>
+<body>
+<header>
+  <img src="/static/{{ company.company_logo_path.split('/')[-1] }}" alt="{{ company.company_name }}">
+  <a href="/ui">Übersicht</a>
+  <a href="/docs">API (Swagger)</a>
+  <span class="spacer"></span>
+  <span class="muted">{{ fmt.date(today) }}</span>
+</header>
+<main>
+  <div id="msg" role="status"></div>
+  {% block content %}{% endblock %}
+</main>
+<script>
+  // Fuehrt eine Aktion ueber die API aus (z.B. POST /invoices/3/process) und laedt danach neu.
+  async function act(button, method, url, question) {
+    if (question && !confirm(question)) return;
+    const msg = document.getElementById("msg");
+    button.disabled = true;
+    const old = button.textContent;
+    button.textContent = "…";
+    try {
+      const r = await fetch(url, { method });
+      if (r.ok) { location.reload(); return; }
+      const body = await r.json().catch(() => ({}));
+      msg.className = "error";
+      msg.textContent = "Fehler " + r.status + ": " + (body.detail || r.statusText);
+    } catch (e) {
+      msg.className = "error";
+      msg.textContent = "Server nicht erreichbar: " + e;
+    }
+    button.disabled = false;
+    button.textContent = old;
+  }
+</script>
+</body>
+</html>

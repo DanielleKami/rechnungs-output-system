@@ -1,0 +1,16 @@
+[project]
+name = "rechnungssystem"
+version = "1.0.0"
+requires-python = ">=3.11"
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["B008"]   # FastAPI nutzt Depends() als Default-Argument
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# Hinweis aus der Bibliothek (starlette/httpx), betrifft nicht unseren Code
+filterwarnings = ["ignore:.*httpx.*"]

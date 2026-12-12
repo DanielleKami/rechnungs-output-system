@@ -1,0 +1,57 @@
+
+
+@page {
+  size: a4 portrait;
+  /* Hauptbereich: hier fliesst der Rechnungsinhalt, bei Bedarf ueber mehrere Seiten */
+  @frame content_frame { left: 25mm; width: 165mm; top: 12mm; height: 250mm; }
+  /* Fusszeile: steht auf jeder Seite an derselben Stelle */
+  @frame footer_frame { -pdf-frame-content: footer; left: 25mm; width: 165mm; top: 272mm; height: 18mm; }
+}
+
+body { font-family: Helvetica; font-size: 9.5pt; color: #222222; }
+
+/* Kopf: Logo rechts oben */
+.header { width: 100%; height: 28mm; }
+.header td { vertical-align: top; }
+.logo-cell { text-align: right; }
+
+/* DIN 5008 Form B: Anschriftfeld 85 x 45 mm, links; daneben der Infoblock */
+.top { width: 100%; }
+.top td { vertical-align: top; }
+.address { width: 85mm; height: 45mm; padding-top: 5mm; font-size: 10pt; }
+.sender-line { font-size: 6.5pt; color: #666666; border-bottom: 0.5pt solid #999999; padding-bottom: 1mm; margin-bottom: 2mm; }
+.meta { padding-top: 5mm; padding-left: 15mm; }
+.meta-table td { padding: 0.6mm 0; font-size: 9pt; }
+.meta-label { color: #666666; width: 32mm; }
+
+h1 { font-size: 16pt; color: #1f3a5f; margin: 6mm 0 4mm 0; }
+.credit-ref { margin: -2mm 0 4mm 0; color: #8a1c1c; font-weight: bold; }
+
+/* Positionen */
+.items { width: 100%; }
+.items th { background-color: #1f3a5f; color: #ffffff; padding: 1.8mm 1.5mm 1.2mm 1.5mm; text-align: left; font-size: 8.5pt; }
+.items td { padding: 1.8mm 1.5mm 1.2mm 1.5mm; border-bottom: 0.5pt solid #dddddd; vertical-align: top; }
+.items .desc-sub { color: #666666; font-size: 8pt; }
+.r, .items th.r { text-align: right; }   /* th.r: sonst gewinnt die linke Ausrichtung von .items th */
+.c-pos { width: 8mm; }
+.c-qty { width: 16mm; }
+.c-unit { width: 14mm; }
+.c-price { width: 26mm; }
+.c-vat { width: 13mm; }
+.c-sum { width: 27mm; }
+
+/* Summen rechtsbuendig */
+.totals-wrap { width: 100%; margin-top: 3mm; }
+.totals { width: 85mm; }
+.totals td { padding: 1mm 1.5mm; }
+.totals .grand td { font-weight: bold; font-size: 11pt; border-top: 1pt solid #1f3a5f; padding-top: 1.8mm; }
+
+.payment { margin-top: 8mm; }
+.thanks { margin-top: 4mm; }
+
+/* Fusszeile */
+.footer-table { width: 100%; border-top: 0.5pt solid #999999; }
+.footer-table td { font-size: 7pt; color: #666666; padding-top: 1.5mm; vertical-align: top; }
+
+/* Nur in der HTML-Vorschau fuer Entwuerfe sichtbar */
+.draft { background-color: #fff3cd; color: #8a6d00; border: 1pt solid #e0c060; padding: 2mm; text-align: center; font-weight: bold; margin-bottom: 3mm; }

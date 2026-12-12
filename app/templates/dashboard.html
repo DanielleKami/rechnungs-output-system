@@ -1,0 +1,93 @@
+{% extends "ui_base.html" %}
+{% block title %}Übersicht{% endblock %}
+
+{# Eine Status-Marke: Symbol + Text (+ Farbe). Versendet und ueberfaellig -> "Ueberfaellig". #}
+{% macro badge(inv) -%}
+  {%- if inv.status.value == "SENT" and inv.due_date and inv.due_date < today and not inv.is_credit_note -%}
+    <span class="badge serious"><span class="dot">⏰</span>Überfällig</span>
+  {%- else -%}
+    {%- set label, icon, role = status_ui[inv.status.value] -%}
+    <span class="badge {{ role }}"><span class="dot">{{ icon }}</span>{{ label }}</span>
+  {%- endif -%}
+{%- endmacro %}
+
+{% block content %}
+<h1>Rechnungsübersicht</h1>
+
+<section class="kpis">
+  <div class="card kpi">
+    <div class="label">Offen (versendet)</div>
+    <div class="value">{{ fmt.money(stats.open_amount) }}</div>
+    <div class="sub">{{ stats.counts["SENT"] }} Rechnung(en) warten auf Zahlung</div>
+  </div>
+  <div class="card kpi">
+    <div class="label">Davon überfällig</div>
+    <div class="value">{{ fmt.money(stats.overdue_amount) }}</div>
+    <div class="sub">{{ stats.overdue | length }} Rechnung(en) über dem Zahlungsziel</div>
+  </div>
+  <div class="card kpi">
+    <div class="label">Bezahlt</div>
+    <div class="value">{{ fmt.money(stats.paid_amount) }}</div>
+    <div class="sub">{{ stats.counts["PAID"] }} Rechnung(en)</div>
+  </div>
+  <div class="card kpi">
+    <div class="label">Fehler (24 h)</div>
+    <div class="value">{{ stats.errors_last_24h }}</div>
+    <div class="sub">{{ stats.invoices_in_error | length }} Rechnung(en) aktuell im Status Fehler</div>
+  </div>
+  <div class="card kpi">
+    <div class="label">In Arbeit</div>
+    <div class="value">{{ stats.counts["DRAFT"] + stats.counts["FINALIZED"] + stats.counts["PDF_CREATED"] }}</div>
+    <div class="sub">{{ stats.counts["DRAFT"] }} Entwurf · {{ stats.counts["FINALIZED"] }} finalisiert · {{ stats.counts["PDF_CREATED"] }} mit PDF</div>
+  </div>
+</section>
+
+<h2 style="display:flex;align-items:center;gap:12px">
+  Rechnungen
+  <button class="primary" onclick="act(this, 'POST', '/invoices/process-batch')">Alle offenen verarbeiten &amp; versenden</button>
+</h2>
+
+<div class="card" style="overflow-x:auto">
+<table>
+  <thead><tr>
+    <th>Nummer</th><th>Art</th><th>Kunde</th><th>Datum</th><th>Fällig</th>
+    <th class="num">Brutto</th><th>Status</th><th>Dokumente</th><th>Aktionen</th>
+  </tr></thead>
+  <tbody>
+  {% for inv in invoices %}
+    <tr>
+      <td class="nowrap"><a href="/ui/invoices/{{ inv.id }}">{{ inv.invoice_number or ('Entwurf #' ~ inv.id) }}</a></td>
+      <td>{{ "Storno" if inv.is_credit_note else "Rechnung" }}</td>
+      <td>{{ inv.customer.name }}</td>
+      <td>{{ fmt.date(inv.issue_date) or "–" }}</td>
+      <td>{{ "–" if inv.is_credit_note else (fmt.date(inv.due_date) or "–") }}</td>
+      <td class="num">{{ ("−" if inv.is_credit_note else "") ~ fmt.money(inv.gross_total) }}</td>
+      <td>{{ badge(inv) }}</td>
+      <td><div class="actions nowrap">
+        <a class="btn" href="/invoices/{{ inv.id }}/preview" target="_blank">Vorschau</a>
+        {% if inv.pdf_path %}<a class="btn" href="/invoices/{{ inv.id }}/pdf" target="_blank">PDF</a>{% endif %}
+        {% if inv.xml_path %}<a class="btn" href="/invoices/{{ inv.id }}/xml" target="_blank">XML</a>{% endif %}
+      </div></td>
+      <td><div class="actions">
+        {% set st = inv.status.value %}
+        {% if st in ["DRAFT", "FINALIZED", "PDF_CREATED", "ERROR"] %}
+          <button onclick="act(this, 'POST', '/invoices/{{ inv.id }}/process')">{{ "Erneut versuchen" if st == "ERROR" else "Verarbeiten & senden" }}</button>
+        {% endif %}
+        {% if st == "SENT" and not inv.is_credit_note %}
+          <button onclick="act(this, 'POST', '/invoices/{{ inv.id }}/paid')">Bezahlt</button>
+        {% endif %}
+        {% if st in ["FINALIZED", "PDF_CREATED", "SENT", "ERROR"] and not inv.is_credit_note %}
+          <button onclick="act(this, 'POST', '/invoices/{{ inv.id }}/cancel', 'Rechnung {{ inv.invoice_number }} wirklich stornieren? Es wird eine Stornorechnung erstellt.')">Stornieren</button>
+        {% endif %}
+        {% if st == "DRAFT" %}
+          <button onclick="act(this, 'DELETE', '/invoices/{{ inv.id }}', 'Entwurf #{{ inv.id }} löschen?')">Löschen</button>
+        {% endif %}
+      </div></td>
+    </tr>
+  {% else %}
+    <tr><td colspan="9" class="muted">Noch keine Rechnungen. Lege eine in Swagger (/docs) an.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

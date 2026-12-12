@@ -1,0 +1,52 @@
+{% extends "ui_base.html" %}
+{% block title %}{{ inv.invoice_number or ('Entwurf #' ~ inv.id) }}{% endblock %}
+{% block content %}
+{% set label, icon, role = status_ui[inv.status.value] %}
+<p><a href="/ui">← zurück zur Übersicht</a></p>
+<h1>{{ "Stornorechnung" if inv.is_credit_note else "Rechnung" }} {{ inv.invoice_number or ('Entwurf #' ~ inv.id) }}
+  <span class="badge {{ role }}" style="vertical-align:middle;margin-left:8px"><span class="dot">{{ icon }}</span>{{ label }}</span>
+</h1>
+
+<section class="kpis">
+  <div class="card kpi"><div class="label">Kunde</div><div class="value" style="font-size:18px">{{ inv.customer.name }}</div>
+    <div class="sub">{{ inv.customer.customer_number }} · {{ inv.customer.email }}</div></div>
+  <div class="card kpi"><div class="label">Brutto</div><div class="value">{{ fmt.money(inv.gross_total) }}</div>
+    <div class="sub">Netto {{ fmt.money(inv.net_total) }} · USt. {{ fmt.money(inv.vat_total) }}</div></div>
+  <div class="card kpi"><div class="label">Daten</div><div class="value" style="font-size:18px">{{ fmt.date(inv.issue_date) or "–" }}</div>
+    <div class="sub">{% if not inv.is_credit_note %}fällig {{ fmt.date(inv.due_date) or "–" }} · {% endif %}Sprache {{ inv.language | upper }}{% if inv.customer.leitweg_id %} · XRechnung{% endif %}</div></div>
+</section>
+
+{% if inv.is_credit_note %}
+  <p>Storniert Rechnung <a href="/ui/invoices/{{ inv.reference_invoice.id }}">{{ inv.reference_invoice.invoice_number }}</a>.</p>
+{% endif %}
+{% for c in credit_notes %}
+  <p>Storniert durch <a href="/ui/invoices/{{ c.id }}">{{ c.invoice_number }}</a>.</p>
+{% endfor %}
+
+<h2>Positionen</h2>
+<div class="card"><table>
+  <thead><tr><th>Pos.</th><th>Beschreibung</th><th class="num">Menge</th><th class="num">Einzelpreis</th><th class="num">USt.</th><th class="num">Betrag</th></tr></thead>
+  <tbody>
+  {% for it in inv.items %}
+    <tr><td>{{ it.position }}</td><td>{{ it.description }}</td><td class="num">{{ fmt.number(it.quantity) }} {{ unit(it.unit) }}</td>
+        <td class="num">{{ fmt.money(it.unit_price) }}</td><td class="num">{{ fmt.percent(it.vat_rate) }}</td><td class="num">{{ fmt.money(it.line_net) }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+
+<h2>Protokoll</h2>
+<div class="card"><table>
+  <thead><tr><th>Zeit</th><th>Schritt</th><th>Ergebnis</th><th>Meldung</th></tr></thead>
+  <tbody>
+  {% for log in inv.logs %}
+    <tr>
+      <td style="white-space:nowrap">{{ to_local(log.created_at).strftime("%d.%m.%Y %H:%M:%S") }}</td>
+      <td>{{ log.step }}</td>
+      <td>{% if log.level == "ERROR" %}<span class="badge critical"><span class="dot">⚠</span>Fehler</span>
+          {% else %}<span class="badge good"><span class="dot">✓</span>OK</span>{% endif %}</td>
+      <td>{{ log.message }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% endblock %}

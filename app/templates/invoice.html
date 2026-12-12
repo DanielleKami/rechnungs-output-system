@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="{{ invoice.language }}">
+<head>
+  <meta charset="utf-8">
+  <title>{{ doc_title }} {{ invoice.invoice_number or '' }}</title>
+  <style>{{ css }}</style>
+</head>
+<body>
+{% if is_draft %}<div class="draft">{{ t('draft') }}</div>{% endif %}
+
+{# ---------- Kopf: Logo ---------- #}
+<table class="header"><tr>
+  <td></td>
+  <td class="logo-cell">{% if logo_src %}<img src="{{ logo_src }}" width="220" height="40">{% endif %}</td>
+</tr></table>
+
+{# ---------- Anschrift (DIN 5008) + Rechnungsdaten ---------- #}
+<table class="top"><tr>
+  <td class="address">
+    <div class="sender-line">{{ company.company_name }} · {{ company.company_street }} · {{ company.company_zip }} {{ company.company_city }}</div>
+    {{ customer.name }}<br>
+    {{ customer.street }}<br>
+    {{ customer.zip_code }} {{ customer.city }}
+    {% if customer.country != company.company_country %}<br>{{ fmt.country(customer.country) | upper }}{% endif %}
+  </td>
+  <td class="meta">
+    <table class="meta-table">
+      <tr><td class="meta-label">{{ t('invoice_number') }}</td><td>{{ invoice.invoice_number or '–' }}</td></tr>
+      <tr><td class="meta-label">{{ t('invoice_date') }}</td><td>{{ fmt.date(invoice.issue_date) or '–' }}</td></tr>
+      <tr><td class="meta-label">{{ t('delivery_date') }}</td><td>{{ fmt.date(invoice.delivery_date) or '–' }}</td></tr>
+      {% if invoice.is_credit_note %}
+      <tr><td class="meta-label">{{ t('reference_invoice') }}</td><td>{{ invoice.reference_invoice.invoice_number }}</td></tr>
+      {% else %}
+      <tr><td class="meta-label">{{ t('due_date') }}</td><td>{{ fmt.date(invoice.due_date) or '–' }}</td></tr>
+      {% endif %}
+      <tr><td class="meta-label">{{ t('customer_number') }}</td><td>{{ customer.customer_number }}</td></tr>
+      {% if customer.vat_id %}<tr><td class="meta-label">{{ t('customer_vat_id') }}</td><td>{{ customer.vat_id }}</td></tr>{% endif %}
+      {% if customer.leitweg_id %}<tr><td class="meta-label">{{ t('buyer_reference') }}</td><td>{{ customer.leitweg_id }}</td></tr>{% endif %}
+    </table>
+  </td>
+</tr></table>
+
+<h1>{{ doc_title }} {{ invoice.invoice_number or '' }}</h1>
+{% if invoice.is_credit_note %}
+<p class="credit-ref">{{ t('credit_note_ref').format(number=invoice.reference_invoice.invoice_number,
+                                                    date=fmt.date(invoice.reference_invoice.issue_date)) }}</p>
+{% endif %}
+
+{# ---------- Positionen ---------- #}
+<table class="items" repeat="1">
+  <thead><tr>
+    <th class="c-pos">{{ t('pos') }}</th>
+    <th>{{ t('description') }}</th>
+    <th class="c-qty r">{{ t('quantity') }}</th>
+    <th class="c-unit">{{ t('unit') }}</th>
+    <th class="c-price r">{{ t('unit_price') }}</th>
+    <th class="c-vat r">{{ t('vat') }}</th>
+    <th class="c-sum r">{{ t('amount') }}</th>
+  </tr></thead>
+  <tbody>
+  {% for item in invoice.items %}
+    <tr>
+      <td>{{ item.position }}</td>
+      <td>{{ item.description }}</td>
+      <td class="r">{{ fmt.number(item.quantity) }}</td>
+      <td>{{ unit(item.unit) }}</td>
+      <td class="r">{{ fmt.money(item.unit_price) }}</td>
+      <td class="r">{{ fmt.percent(item.vat_rate) }}</td>
+      <td class="r">{{ fmt.money(item.line_net) }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+{# ---------- Summen mit Aufschluesselung pro Steuersatz (§ 14 UStG) ---------- #}
+<table class="totals-wrap"><tr>
+  <td></td>
+  <td style="width: 85mm;">
+    <table class="totals">
+      <tr><td>{{ t('net_total') }}</td><td class="r">{{ fmt.money(invoice.net_total) }}</td></tr>
+      {% for g in vat_groups %}
+      <tr><td>{{ t('vat_line').format(rate=fmt.percent(g.rate), net=fmt.money(g.net)) }}</td><td class="r">{{ fmt.money(g.vat) }}</td></tr>
+      {% endfor %}
+      <tr class="grand"><td>{{ t('gross_total') }}</td><td class="r">{{ fmt.money(invoice.gross_total) }}</td></tr>
+    </table>
+  </td>
+</tr></table>
+
+<p class="payment">
+{% if invoice.is_credit_note %}
+  {{ t('credit_note_text').format(amount=fmt.money(invoice.gross_total)) }}
+{% else %}
+  {{ t('payment_terms').format(amount=fmt.money(invoice.gross_total), due=fmt.date(invoice.due_date) or '–') }}<br>
+  {{ t('iban') }}: {{ iban }}
+{% endif %}
+</p>
+<p class="thanks">{{ t('thanks') }}</p>
+
+{# ---------- Fusszeile (im PDF auf jeder Seite) ---------- #}
+<div id="footer">
+  <table class="footer-table"><tr>
+    <td>{{ company.company_name }}<br>{{ company.company_street }}<br>{{ company.company_zip }} {{ company.company_city }}</td>
+    <td>{{ t('vat_id_label') }}: {{ company.company_vat_id }}<br>{{ company.company_email }}</td>
+    <td>{{ t('iban') }}: {{ iban }}<br>{% if for_pdf %}{{ t('page') }} <pdf:pagenumber> {{ t('of') }} <pdf:pagecount>{% endif %}</td>
+  </tr></table>
+</div>
+</body>
+</html>

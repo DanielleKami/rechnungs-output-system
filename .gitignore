@@ -22,3 +22,4 @@ woche*.bat
 *_speichern.bat
 scripts/migration_woche*.py
 tests/test_woche*.py
+demo.bat

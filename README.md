@@ -27,7 +27,6 @@ Voraussetzung: Python 3.11 oder neuer.
 |---|---|---|
 | 1 | `setup.bat` doppelklicken (nur einmal) | Python-Umgebung `.venv`, Pakete, `.env` |
 | 2 | **`start.bat`** doppelklicken | Test-Briefkasten + Server starten, Browser öffnet die Übersicht |
-| oder | **`demo.bat`** doppelklicken | eigene Demo-Datenbank mit Beispiel-Belegen in allen Zuständen, Port 8001 |
 
 Danach:
 
@@ -117,7 +116,7 @@ nur der Versand fehlt. *Erneut versuchen* holt genau diesen Schritt nach.
 ## Projektstruktur
 
 ```
-├── start.bat / demo.bat      Doppelklick-Start (normal / Vorführung)
+├── start.bat / setup.bat     Doppelklick-Start / einmalige Einrichtung
 ├── app/
 │   ├── main.py               FastAPI-App, Router, Zeitplan
 │   ├── config.py             Einstellungen aus .env (Firmendaten, SMTP, …)

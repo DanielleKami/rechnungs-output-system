@@ -1,4 +1,4 @@
-# Mindestversionen statt fester Versionen, damit auch Python 3.14 unter Windows
+# Mindestversionen 
 # fertige Pakete (Wheels) findet.
 
 # --- Web / API ---
@@ -11,7 +11,7 @@ email-validator>=2.2
 # --- Datenbank ---
 SQLAlchemy>=2.0.36,<2.1
 alembic>=1.14
-# psycopg[binary]==3.*   # erst aktivieren, wenn du auf PostgreSQL umsteigst
+# psycopg[binary]==3.*  
 
 # --- PDF / Templates / Formatierung ---
 Jinja2>=3.1,<4

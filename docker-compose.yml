@@ -1,12 +1,12 @@
-# Optional: lokale Hilfsdienste. Start: docker compose up -d
+
 services:
-  mailpit:            # Fake-SMTP-Server: faengt alle Mails ab -> http://localhost:8025
+  mailpit:           
     image: axllent/mailpit
     ports:
       - "1025:1025"
       - "8025:8025"
 
-  postgres:           # optional statt SQLite
+  postgres:          
     image: postgres:16
     environment:
       POSTGRES_USER: rechnung
